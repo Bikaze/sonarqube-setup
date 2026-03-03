@@ -1,0 +1,64 @@
+# =============================================================
+#  .gitignore — SonarQube on AWS / Terraform + Docker Compose
+# =============================================================
+
+# ── Terraform state & cache ───────────────────────────────────
+# State files contain sensitive values (passwords, IPs, tokens)
+# and are machine-specific. Never commit them.
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.backup
+terraform.tfstate.d/
+*.tfplan
+*.tfplan.out
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ── Terraform variable files with secrets ────────────────────
+# terraform.tfvars may contain passwords / keys — use env vars
+# or a secrets manager instead.
+*.tfvars
+*.tfvars.json
+# Allow the example file to be committed
+!terraform.tfvars.example
+
+# ── SSH private keys ─────────────────────────────────────────
+*.pem
+*.key
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.pub
+
+# ── Script temp / log files ──────────────────────────────────
+/tmp/
+*.log
+setup-tools-last-cmd.log
+
+# ── Environment / secrets files ──────────────────────────────
+.env
+.env.*
+!.env.example
+*.secret
+secrets.json
+
+# ── Editor & OS noise ────────────────────────────────────────
+.DS_Store
+.DS_Store?
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Python (if any helper scripts use venv) ──────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
