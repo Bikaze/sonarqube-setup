@@ -46,18 +46,17 @@ echo ""
 
 # ─────────────────────────────────────────────────────────────
 print_section "Terraform Init"
-run_step "Initialising Terraform providers" terraform init -upgrade
+terraform init -upgrade
 
 # ─────────────────────────────────────────────────────────────
 print_section "Terraform Apply (restore mode)"
 print_info "restore_from_snapshot=true — data volume created from snapshot $SNAP_ID"
 echo ""
 
-run_step "Provisioning infrastructure from snapshot" \
-  terraform apply \
-    -var="restore_from_snapshot=true" \
-    -auto-approve \
-    -input=false
+terraform apply \
+  -var="restore_from_snapshot=true" \
+  -auto-approve \
+  -input=false
 
 # ─────────────────────────────────────────────────────────────
 print_section "GitHub Sync"

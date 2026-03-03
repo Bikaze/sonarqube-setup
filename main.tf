@@ -18,10 +18,11 @@ provider "aws" {
 # ─────────────────────────────────────────────────────────────
 
 provider "sonarqube" {
-  host              = module.infra.sonarqube_url
-  user              = "admin"
-  pass              = var.sonarqube_admin_password
-  installed_version = var.sonarqube_installed_version
+  host               = module.infra.sonarqube_url
+  user               = "admin"
+  pass               = var.sonarqube_admin_password
+  installed_version  = var.sonarqube_installed_version
+  installed_edition  = "community"
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -48,12 +49,16 @@ module "infra" {
 }
 
 # ─────────────────────────────────────────────────────────────
+# BOOT WAIT
+#
+# user_data runs system updates + Docker install + container
+# ─────────────────────────────────────────────────────────────
 # HEALTH CHECK GATE
 #
-# Polls GET /api/system/status every 15–30s for up to ~20 min.
-# The postcondition checks the actual JSON body, not just HTTP
-# 200 — SonarQube returns 200 with status=STARTING for several
-# minutes while it initialises. We only pass when status=UP.
+# Polls GET /api/system/status every 15s, fails after 5 minutes
+# (20 attempts × 15s = 300s). The postcondition checks the
+# actual JSON body — SonarQube returns 200 with status=STARTING
+# while Elasticsearch initialises; we only pass when status=UP.
 #
 # All sonarqube_* resources in module.sonarqube_config carry an
 # implicit dependency on this data source via depends_on on the
@@ -64,9 +69,9 @@ data "http" "sonarqube_health" {
   url = "${module.infra.sonarqube_url}/api/system/status"
 
   retry {
-    attempts     = 40
+    attempts     = 20
     min_delay_ms = 15000
-    max_delay_ms = 30000
+    max_delay_ms = 15000
   }
 
   lifecycle {

@@ -164,7 +164,11 @@ resource "aws_volume_attachment" "data" {
   device_name  = "/dev/xvdf"
   volume_id    = aws_ebs_volume.data.id
   instance_id  = aws_instance.sonarqube.id
-  skip_destroy = true
+  # skip_destroy = false (default): Terraform sends a real DetachVolume API
+  # call before deleting the EBS volume. This is required — AWS refuses to
+  # delete an attached volume. The snapshot_before_destroy provisioner still
+  # fires first because it has depends_on = [aws_volume_attachment.data].
+  skip_destroy = false
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -196,26 +200,27 @@ resource "terraform_data" "snapshot_before_destroy" {
   provisioner "local-exec" {
     when    = destroy
     command = <<-EOT
-      VOLUME_ID="${self.input%%:*}"
-      REGION="${self.input##*:}"
+      PACKED="${self.input}"
+      VOLUME_ID=$(echo "$PACKED" | cut -d: -f1)
+      REGION=$(echo "$PACKED" | cut -d: -f2)
       echo ""
-      echo "📸  Initiating EBS snapshot for volume $VOLUME_ID..."
+      echo "Initiating EBS snapshot for volume $VOLUME_ID..."
       SNAP_ID=$(aws ec2 create-snapshot \
         --volume-id "$VOLUME_ID" \
         --description "sonarqube pre-destroy $(date '+%Y-%m-%d %H:%M:%S')" \
         --tag-specifications \
-          'ResourceType=snapshot,Tags=[{Key=Name,Value=sonarqube-data},{Key=sonarqube-backup,Value=true}]' \
-        --query 'SnapshotId' \
+          "ResourceType=snapshot,Tags=[{Key=Name,Value=sonarqube-data},{Key=sonarqube-backup,Value=true}]" \
+        --query "SnapshotId" \
         --output text \
         --region "$REGION")
-      echo "    Snapshot initiated: $SNAP_ID"
-      echo "    Waiting for snapshot to complete (this may take a few minutes)..."
+      echo "  Snapshot initiated: $SNAP_ID"
+      echo "  Waiting for snapshot to complete (this may take a few minutes)..."
       aws ec2 wait snapshot-completed \
         --snapshot-ids "$SNAP_ID" \
         --region "$REGION"
-      echo "✅  Snapshot completed: $SNAP_ID"
-      echo "    Tagged Name=sonarqube-data, sonarqube-backup=true"
-      echo "    Use 'make restore' to recreate infra from this snapshot."
+      echo "Snapshot completed: $SNAP_ID"
+      echo "  Tagged Name=sonarqube-data, sonarqube-backup=true"
+      echo "  Use 'make restore' to recreate infra from this snapshot."
     EOT
   }
 

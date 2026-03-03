@@ -19,18 +19,17 @@ require_aws_auth
 
 # ─────────────────────────────────────────────────────────────
 print_section "Terraform Init"
-run_step "Initialising Terraform providers" terraform init -upgrade
+terraform init -upgrade
 
 # ─────────────────────────────────────────────────────────────
 print_section "Terraform Plan"
-run_step "Generating execution plan" terraform plan -out=.tfplan -input=false
+terraform plan -out=.tfplan -input=false
 
 # ─────────────────────────────────────────────────────────────
 print_section "Terraform Apply"
 print_warning "This will provision AWS resources. Costs will accrue."
 echo ""
-run_step "Provisioning infrastructure (EC2, EBS, EIP, SG)" \
-  terraform apply -input=false .tfplan
+terraform apply -input=false .tfplan
 
 rm -f .tfplan
 

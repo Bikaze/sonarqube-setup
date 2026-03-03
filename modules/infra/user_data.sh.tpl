@@ -6,10 +6,10 @@
 #   sonarqube_version, postgres_version, restore_from_snapshot
 # =============================================================
 set -euo pipefail
-exec > >(tee /var/log/user_data.log | logger -t user_data -s 2>/dev/console) 2>&1
+exec > >(tee /var/log/user_data.log) 2>&1
 
 echo "================================================================"
-echo " SonarQube Bootstrap Started: $$(date)"
+echo " SonarQube Bootstrap Started: $(date)"
 echo "================================================================"
 
 # ─────────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ systemctl start docker
 COMPOSE_VERSION="v2.24.0"
 mkdir -p /usr/local/lib/docker/cli-plugins
 curl -fsSL \
-  "https://github.com/docker/compose/releases/download/$${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
+  "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" \
   -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
@@ -69,13 +69,13 @@ EOF
 echo "--- [4/7] Waiting for data volume /dev/xvdf to attach..."
 WAIT=0
 until [[ -b /dev/xvdf ]]; do
-  if [[ $$WAIT -ge 120 ]]; then
+  if [[ $WAIT -ge 120 ]]; then
     echo "ERROR: /dev/xvdf did not appear within 120 seconds. Aborting."
     exit 1
   fi
-  echo "  /dev/xvdf not yet available, waiting 5s... (elapsed: $${WAIT}s)"
+  echo "  /dev/xvdf not yet available, waiting 5s... (elapsed: $WAIT s)"
   sleep 5
-  WAIT=$$((WAIT + 5))
+  WAIT=$((WAIT + 5))
 done
 echo "  /dev/xvdf is available."
 
@@ -223,7 +223,7 @@ docker compose up -d
 
 echo ""
 echo "================================================================"
-echo " Bootstrap complete: $$(date)"
+echo " Bootstrap complete: $(date)"
 echo " Containers started. SonarQube is initialising..."
 echo " Tail logs: docker compose -f /opt/sonarqube/docker-compose.yml logs -f"
 echo "================================================================"

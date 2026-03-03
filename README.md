@@ -25,7 +25,7 @@ A complete, production-ready SonarQube deployment on an AWS EC2 instance using T
 
 ```
 AWS (eu-west-1)
-├── EC2 t3.large (2 vCPU / 8 GB RAM)
+├── EC2 t3.medium (2 vCPU / 4 GB RAM)
 │   ├── Root EBS 20 GB gp3      ← OS + Docker engine (stateless)
 │   └── Data EBS 100 GB gp3     ← All persistent data (snapshotted)
 │       ├── /mnt/sonarqube/postgres    ← PostgreSQL data files
@@ -185,7 +185,7 @@ make logs                         Tail SonarQube logs via SSH
 - EC2 compute: $0 (no billing when stopped)
 - EBS 120 GB: ~$0.32/day
 - Elastic IP: ~$0.12/day
-- **Total: ~$0.44/day** vs ~$1.99/day when running (t3.large 24/7)
+- **Total: ~$0.44/day** vs ~$1.11/day when running (t3.medium 24/7)
 
 ---
 
@@ -263,17 +263,17 @@ After destroy:
 
 All prices are AWS eu-west-1 on-demand. Effective **February 2024**, all public IPv4 addresses cost $0.005/hr regardless of attached/running state.
 
-### t3.large on-demand: $0.0832/hr
+### t3.medium on-demand: $0.0464/hr  (2 vCPU / 4 GB RAM)
 
 | Component | 24/7 (730 hrs) | 8 hrs/day, 22 weekdays (176 hrs) |
 |---|---|---|
-| EC2 t3.large | $60.74 | $14.64 |
+| EC2 t3.medium | $33.87 | $8.17 |
 | EBS 20 GB root (gp3 @ $0.08/GB) | $1.60 | $1.60 |
 | EBS 100 GB data (gp3 @ $0.08/GB) | $8.00 | $8.00 |
 | Elastic IP ($0.005/hr running + idle) | $3.65 | ~$2.90 |
 | EBS snapshot ~50 GB ($0.05/GB) | ~$2.50 | ~$2.50 |
 | Data transfer out (< 100 GB free) | ~$0.00 | ~$0.00 |
-| **Monthly total** | **~$76.49** | **~$29.64** |
+| **Monthly total** | **~$49.62** | **~$23.17** |
 
 ### Cost while instance is stopped (but not destroyed)
 
@@ -554,7 +554,7 @@ export TF_VAR_db_password="your-db-password"
 
 ### Health check times out (`postcondition` fails)
 
-**Cause:** SonarQube is taking longer than 20 minutes to start (unlikely on t3.large).
+**Cause:** SonarQube is taking longer than 20 minutes to start (possible on t3.medium with limited RAM).
 **Debug:** SSH in and check logs:
 ```bash
 make logs

@@ -50,8 +50,7 @@ print_info "Terraform will snapshot the data volume before deleting it."
 print_info "The snapshot step may take 2–5 minutes. Please wait."
 echo ""
 
-run_step "Destroying infrastructure (snapshot fires automatically)" \
-  terraform destroy -auto-approve -input=false
+terraform destroy -auto-approve -input=false
 
 # ─────────────────────────────────────────────────────────────
 print_section "Step 3/3 — Clearing GitHub org variable"

@@ -15,9 +15,9 @@ variable "ami_id" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type. t3.large = 2 vCPU / 8 GB RAM."
+  description = "EC2 instance type. t3.medium = 2 vCPU / 4 GB RAM."
   type        = string
-  default     = "t3.large"
+  default     = "t3.medium"
 }
 
 variable "key_pair_name" {

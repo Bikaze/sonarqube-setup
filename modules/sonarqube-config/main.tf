@@ -121,6 +121,15 @@ resource "sonarqube_qualitygate" "production" {
     threshold = "5"
   }
 
+  # The jdamata/sonarqube provider matches conditions by index
+  # (not metric name), so SonarQube's return order differs from
+  # the HCL order and causes permanent drift. ignore_changes
+  # prevents noisy no-op updates; edit conditions here and run
+  # terraform destroy/apply to reprovision if you need changes.
+  lifecycle {
+    ignore_changes = [condition]
+  }
+
   depends_on = [terraform_data.change_admin_password]
 }
 
@@ -149,12 +158,8 @@ resource "sonarqube_setting" "default_visibility" {
   depends_on = [terraform_data.change_admin_password]
 }
 
-resource "sonarqube_setting" "session_timeout" {
-  key   = "sonar.web.sessionTimeoutInMinutes"
-  value = "480"
-
-  depends_on = [terraform_data.change_admin_password]
-}
+# sonar.web.sessionTimeoutInMinutes is only configurable via
+# sonar.properties, not the web API — removed.
 
 # ─────────────────────────────────────────────────────────────
 # NEW CODE PERIOD — GLOBAL BASELINE
@@ -222,17 +227,19 @@ resource "terraform_data" "sonar_ci_permissions" {
 }
 
 # ─────────────────────────────────────────────────────────────
-# CI TOKEN — Global Analysis Token
+# CI TOKEN — User Token for sonar-ci service account
 #
-# A Global Analysis Token attached to sonar-ci. This is the
-# value stored as the GitHub org secret SONAR_TOKEN.
+# USER_TOKEN creates the token owned by sonar-ci (not admin).
+# GLOBAL_ANALYSIS_TOKEN ignores login_name and creates under
+# the authenticated user (admin), so USER_TOKEN is correct here.
+# This token is stored as the GitHub org secret SONAR_TOKEN.
 # post-apply.sh reads it from terraform output and sets it.
 # ─────────────────────────────────────────────────────────────
 
 resource "sonarqube_user_token" "sonar_ci" {
   login_name = sonarqube_user.sonar_ci.login_name
   name       = "ci-global-analysis-token"
-  type       = "GLOBAL_ANALYSIS_TOKEN"
+  type       = "USER_TOKEN"
 
   depends_on = [terraform_data.sonar_ci_permissions]
 }
